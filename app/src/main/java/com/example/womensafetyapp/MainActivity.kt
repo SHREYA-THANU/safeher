@@ -61,6 +61,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, ContactsActivity::class.java))
         }
 
+        findViewById<Button>(R.id.btnCamera).setOnClickListener {
+            startActivity(Intent(this, CameraActivity::class.java))
+        }
+
         btnLocation.setOnClickListener {
             if (LocationHelper.hasLocationPermission(this)) {
                 fetchAndShareLocation()
