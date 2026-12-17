@@ -46,7 +46,17 @@
             android:textSize="16sp"
             android:textColor="#333333"
             android:layout_marginTop="12dp"
-            android:layout_marginBottom="25dp"/>
+            android:layout_marginBottom="16dp"/>
+
+        <Button
+            android:id="@+id/btnSiren"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🔊 Start Siren"
+            android:textSize="17sp"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#E65100"
+            android:layout_marginBottom="20dp"/>
 
         <TextView
             android:layout_width="wrap_content"
@@ -73,6 +83,15 @@
             android:textSize="17sp"
             android:layout_marginTop="12dp"
             android:backgroundTint="#1565C0"/>
+
+        <Button
+            android:id="@+id/btnEvidence"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📁 View Saved Evidence"
+            android:textSize="17sp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="#455A64"/>
 
         <Button
             android:id="@+id/btnContacts"

@@ -3,6 +3,8 @@ package com.example.womensafetyapp
 
 import android.Manifest
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.widget.Button
@@ -15,6 +17,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var btnLocation: Button
     private lateinit var btnSOS: Button
+    private lateinit var btnSiren: Button
+    private lateinit var sirenController: SirenController
     private var sosCountdownTimer: CountDownTimer? = null
     private var sosCountdownDialog: AlertDialog? = null
 
@@ -56,6 +60,8 @@ class MainActivity : AppCompatActivity() {
 
         btnLocation = findViewById(R.id.btnLocation)
         btnSOS = findViewById(R.id.btnSOS)
+        btnSiren = findViewById(R.id.btnSiren)
+        sirenController = SirenController(this)
 
         findViewById<Button>(R.id.btnContacts).setOnClickListener {
             startActivity(Intent(this, ContactsActivity::class.java))
@@ -67,6 +73,10 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnVideo).setOnClickListener {
             startActivity(Intent(this, VideoActivity::class.java))
+        }
+
+        findViewById<Button>(R.id.btnEvidence).setOnClickListener {
+            startActivity(Intent(this, EvidenceActivity::class.java))
         }
 
         btnLocation.setOnClickListener {
@@ -85,11 +95,31 @@ class MainActivity : AppCompatActivity() {
         btnSOS.setOnClickListener {
             handleSosClick()
         }
+
+        btnSiren.setOnClickListener {
+            toggleSiren()
+        }
     }
 
     override fun onDestroy() {
+        sirenController.stop()
         cancelSosCountdown()
         super.onDestroy()
+    }
+
+    private fun toggleSiren() {
+        if (sirenController.isRunning) {
+            sirenController.stop()
+            btnSiren.text = "🔊 Start Siren"
+            btnSiren.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#E65100"))
+        } else {
+            sirenController.start()
+            btnSiren.text = "🔇 Stop Siren"
+            btnSiren.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#B71C1C"))
+            if (!sirenController.hasTorch) {
+                Toast.makeText(this, "Siren started (no torch available on this device)", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun handleSosClick() {
