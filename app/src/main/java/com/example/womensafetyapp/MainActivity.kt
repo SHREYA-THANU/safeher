@@ -3,32 +3,46 @@ package com.example.womensafetyapp
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var btnLocation: Button
     private lateinit var btnSOS: Button
     private lateinit var btnSiren: Button
+    private lateinit var btnSafeTimer: Button
+    private lateinit var layoutSafeTimerActive: LinearLayout
+    private lateinit var tvSafeTimerCountdown: TextView
     private lateinit var sirenController: SirenController
     private var sosCountdownTimer: CountDownTimer? = null
     private var sosCountdownDialog: AlertDialog? = null
     private val fakeCallHandler = Handler(Looper.getMainLooper())
     private var fakeCallRunnable: Runnable? = null
+
+    private val safeTimerListener: (SafeTimerState) -> Unit = { state ->
+        runOnUiThread {
+            updateSafeTimerUi(state)
+        }
+    }
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -62,6 +76,36 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val safeTimerPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val smsGranted = permissions[Manifest.permission.SEND_SMS] == true ||
+            SosManager.hasSmsPermission(this)
+        if (!smsGranted) {
+            Toast.makeText(
+                this,
+                "SMS permission denied. Safe Timer needs SMS permission to send SOS.",
+                Toast.LENGTH_LONG
+            ).show()
+            return@registerForActivityResult
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            Toast.makeText(
+                this,
+                "Notification permission denied; countdown notification may be hidden.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+
+        showSafeTimerDurationDialog()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -69,6 +113,9 @@ class MainActivity : AppCompatActivity() {
         btnLocation = findViewById(R.id.btnLocation)
         btnSOS = findViewById(R.id.btnSOS)
         btnSiren = findViewById(R.id.btnSiren)
+        btnSafeTimer = findViewById(R.id.btnSafeTimer)
+        layoutSafeTimerActive = findViewById(R.id.layoutSafeTimerActive)
+        tvSafeTimerCountdown = findViewById(R.id.tvSafeTimerCountdown)
         sirenController = SirenController(this)
 
         findViewById<Button>(R.id.btnContacts).setOnClickListener {
@@ -111,6 +158,28 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnFakeCall).setOnClickListener {
             showFakeCallSetupDialog()
         }
+
+        btnSafeTimer.setOnClickListener {
+            handleSafeTimerClick()
+        }
+
+        findViewById<Button>(R.id.btnImSafe).setOnClickListener {
+            val cancelIntent = Intent(this, SafeTimerService::class.java).apply {
+                action = SafeTimerService.ACTION_CANCEL
+            }
+            startService(cancelIntent)
+            Toast.makeText(this, "Safe Timer cancelled", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        SafeTimerService.addListener(safeTimerListener)
+    }
+
+    override fun onStop() {
+        SafeTimerService.removeListener(safeTimerListener)
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -118,6 +187,81 @@ class MainActivity : AppCompatActivity() {
         cancelSosCountdown()
         cancelScheduledFakeCall()
         super.onDestroy()
+    }
+
+    private fun handleSafeTimerClick() {
+        val contacts = EmergencyContactsStore.getContacts(this)
+        if (contacts.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("No Emergency Contacts")
+                .setMessage("Please add at least one emergency contact before starting the Safe Timer.")
+                .setPositiveButton("Add Contact") { _, _ ->
+                    startActivity(Intent(this, ContactsActivity::class.java))
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+            return
+        }
+
+        val missingPermissions = mutableListOf<String>()
+        if (!SosManager.hasSmsPermission(this)) {
+            missingPermissions.add(Manifest.permission.SEND_SMS)
+        }
+        if (!LocationHelper.hasLocationPermission(this)) {
+            missingPermissions.add(Manifest.permission.ACCESS_FINE_LOCATION)
+            missingPermissions.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            missingPermissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
+        if (missingPermissions.isEmpty()) {
+            showSafeTimerDurationDialog()
+        } else {
+            safeTimerPermissionLauncher.launch(missingPermissions.toTypedArray())
+        }
+    }
+
+    private fun showSafeTimerDurationDialog() {
+        val options = arrayOf("1 minute", "15 minutes", "30 minutes")
+        val durationsSeconds = longArrayOf(60L, 15L * 60L, 30L * 60L)
+
+        AlertDialog.Builder(this)
+            .setTitle("Start Safe Timer")
+            .setItems(options) { _, which ->
+                val intent = Intent(this, SafeTimerService::class.java).apply {
+                    action = SafeTimerService.ACTION_START
+                    putExtra(SafeTimerService.EXTRA_DURATION_SECONDS, durationsSeconds[which])
+                }
+                ContextCompat.startForegroundService(this, intent)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun updateSafeTimerUi(state: SafeTimerState) {
+        if (state.isRunning) {
+            btnSafeTimer.visibility = View.GONE
+            layoutSafeTimerActive.visibility = View.VISIBLE
+            val timeText = SafeTimerService.formatSeconds(state.remainingSeconds)
+            if (state.isWarning) {
+                layoutSafeTimerActive.setBackgroundColor(Color.parseColor("#FFEBEE"))
+                tvSafeTimerCountdown.setTextColor(Color.parseColor("#B71C1C"))
+                tvSafeTimerCountdown.text = "⚠️ Warning: $timeText left — Tap I'm safe!"
+            } else {
+                layoutSafeTimerActive.setBackgroundColor(Color.parseColor("#EDE7F6"))
+                tvSafeTimerCountdown.setTextColor(Color.parseColor("#311B92"))
+                tvSafeTimerCountdown.text = "Safe Timer: $timeText"
+            }
+        } else {
+            btnSafeTimer.visibility = View.VISIBLE
+            layoutSafeTimerActive.visibility = View.GONE
+        }
     }
 
     private fun showFakeCallSetupDialog() {
