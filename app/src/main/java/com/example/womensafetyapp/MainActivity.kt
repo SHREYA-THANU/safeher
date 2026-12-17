@@ -65,6 +65,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, CameraActivity::class.java))
         }
 
+        findViewById<Button>(R.id.btnVideo).setOnClickListener {
+            startActivity(Intent(this, VideoActivity::class.java))
+        }
+
         btnLocation.setOnClickListener {
             if (LocationHelper.hasLocationPermission(this)) {
                 fetchAndShareLocation()
