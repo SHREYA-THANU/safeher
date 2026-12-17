@@ -7,7 +7,13 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.os.CountDownTimer
+import android.os.Handler
+import android.os.Looper
 import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -21,6 +27,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sirenController: SirenController
     private var sosCountdownTimer: CountDownTimer? = null
     private var sosCountdownDialog: AlertDialog? = null
+    private val fakeCallHandler = Handler(Looper.getMainLooper())
+    private var fakeCallRunnable: Runnable? = null
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -99,12 +107,82 @@ class MainActivity : AppCompatActivity() {
         btnSiren.setOnClickListener {
             toggleSiren()
         }
+
+        findViewById<Button>(R.id.btnFakeCall).setOnClickListener {
+            showFakeCallSetupDialog()
+        }
     }
 
     override fun onDestroy() {
         sirenController.stop()
         cancelSosCountdown()
+        cancelScheduledFakeCall()
         super.onDestroy()
+    }
+
+    private fun showFakeCallSetupDialog() {
+        val paddingPx = (20 * resources.displayMetrics.density).toInt()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(paddingPx, paddingPx / 2, paddingPx, 0)
+        }
+
+        val etCallerName = EditText(this).apply {
+            hint = "Caller name (default: Mom)"
+        }
+        container.addView(etCallerName)
+
+        val radioGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+            setPadding(0, paddingPx / 2, 0, 0)
+        }
+        val rb5 = RadioButton(this).apply { text = "5 seconds"; id = android.view.View.generateViewId(); isChecked = true }
+        val rb10 = RadioButton(this).apply { text = "10 seconds"; id = android.view.View.generateViewId() }
+        val rb30 = RadioButton(this).apply { text = "30 seconds"; id = android.view.View.generateViewId() }
+        radioGroup.addView(rb5)
+        radioGroup.addView(rb10)
+        radioGroup.addView(rb30)
+        container.addView(radioGroup)
+
+        AlertDialog.Builder(this)
+            .setTitle("Schedule Fake Call")
+            .setView(container)
+            .setPositiveButton("Start") { _, _ ->
+                val callerName = etCallerName.text.toString().trim().ifEmpty { "Mom" }
+                val delaySeconds = when (radioGroup.checkedRadioButtonId) {
+                    rb10.id -> 10
+                    rb30.id -> 30
+                    else -> 5
+                }
+                scheduleFakeCall(callerName, delaySeconds)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun scheduleFakeCall(callerName: String, delaySeconds: Int) {
+        cancelScheduledFakeCall()
+        val runnable = Runnable {
+            fakeCallRunnable = null
+            if (!isFinishing && !isDestroyed) {
+                val intent = Intent(this, FakeCallActivity::class.java).apply {
+                    putExtra(FakeCallActivity.EXTRA_CALLER_NAME, callerName)
+                }
+                startActivity(intent)
+            }
+        }
+        fakeCallRunnable = runnable
+        fakeCallHandler.postDelayed(runnable, delaySeconds * 1000L)
+        Toast.makeText(
+            this,
+            "Fake call from $callerName in $delaySeconds seconds",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun cancelScheduledFakeCall() {
+        fakeCallRunnable?.let { fakeCallHandler.removeCallbacks(it) }
+        fakeCallRunnable = null
     }
 
     private fun toggleSiren() {
