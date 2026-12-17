@@ -38,24 +38,14 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
+
+    // CameraX
+    implementation("androidx.camera:camera-core:1.4.2")
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
-    dependencies {
-        implementation(libs.androidx.activity.ktx)
-        implementation(libs.androidx.appcompat)
-        implementation(libs.androidx.constraintlayout)
-        implementation(libs.androidx.core.ktx)
-        implementation(libs.material)
-
-        // CameraX
-        implementation("androidx.camera:camera-core:1.4.2")
-        implementation("androidx.camera:camera-camera2:1.4.2")
-        implementation("androidx.camera:camera-lifecycle:1.4.2")
-        implementation("androidx.camera:camera-view:1.4.2")
-
-        testImplementation(libs.junit)
-        androidTestImplementation(libs.androidx.espresso.core)
-        androidTestImplementation(libs.androidx.junit)
-    }
 }
