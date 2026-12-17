@@ -13,6 +13,11 @@ import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import java.util.concurrent.atomic.AtomicBoolean
 
+data class LocationFetchResult(
+    val location: Location?,
+    val isCached: Boolean
+)
+
 /**
  * Retrieves the device's current location with a bounded timeout and last-known fallback.
  */
@@ -40,8 +45,19 @@ object LocationHelper {
         timeoutMs: Long = 5000L,
         onResult: (Location?) -> Unit
     ) {
+        fetchCurrentLocationWithSource(context, timeoutMs) { result ->
+            onResult(result.location)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun fetchCurrentLocationWithSource(
+        context: Context,
+        timeoutMs: Long = 5000L,
+        onResult: (LocationFetchResult) -> Unit
+    ) {
         if (!hasLocationPermission(context)) {
-            onResult(null)
+            onResult(LocationFetchResult(location = null, isCached = false))
             return
         }
 
@@ -50,21 +66,25 @@ object LocationHelper {
         val handler = Handler(Looper.getMainLooper())
         val delivered = AtomicBoolean(false)
 
-        fun finish(location: Location?) {
+        fun finish(result: LocationFetchResult) {
             if (delivered.compareAndSet(false, true)) {
                 handler.removeCallbacksAndMessages(null)
                 cancellationSource.cancel()
-                onResult(location)
+                onResult(result)
             }
         }
 
         fun fallbackToLastLocation() {
             try {
                 client.lastLocation
-                    .addOnSuccessListener { last -> finish(last) }
-                    .addOnFailureListener { finish(null) }
+                    .addOnSuccessListener { last ->
+                        finish(LocationFetchResult(location = last, isCached = last != null))
+                    }
+                    .addOnFailureListener {
+                        finish(LocationFetchResult(location = null, isCached = false))
+                    }
             } catch (_: SecurityException) {
-                finish(null)
+                finish(LocationFetchResult(location = null, isCached = false))
             }
         }
 
@@ -74,7 +94,7 @@ object LocationHelper {
             client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cancellationSource.token)
                 .addOnSuccessListener { current ->
                     if (current != null) {
-                        finish(current)
+                        finish(LocationFetchResult(location = current, isCached = false))
                     } else {
                         fallbackToLastLocation()
                     }
@@ -83,7 +103,7 @@ object LocationHelper {
                     fallbackToLastLocation()
                 }
         } catch (_: SecurityException) {
-            finish(null)
+            finish(LocationFetchResult(location = null, isCached = false))
         }
     }
 }
