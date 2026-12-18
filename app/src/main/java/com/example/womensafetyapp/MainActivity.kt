@@ -131,6 +131,15 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, ProfileActivity::class.java))
         }
 
+        findViewById<Button>(R.id.btnHomeLogout).setOnClickListener {
+            AuthStore.logout(this)
+            val intent = Intent(this, LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+            finish()
+        }
+
         findViewById<Button>(R.id.btnCamera).setOnClickListener {
             startActivity(Intent(this, CameraActivity::class.java))
         }
