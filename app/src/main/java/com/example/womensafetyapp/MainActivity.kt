@@ -250,12 +250,12 @@ class MainActivity : AppCompatActivity() {
             layoutSafeTimerActive.visibility = View.VISIBLE
             val timeText = SafeTimerService.formatSeconds(state.remainingSeconds)
             if (state.isWarning) {
-                layoutSafeTimerActive.setBackgroundColor(Color.parseColor("#FFEBEE"))
-                tvSafeTimerCountdown.setTextColor(Color.parseColor("#B71C1C"))
+                layoutSafeTimerActive.setBackgroundColor(ContextCompat.getColor(this, R.color.warning_bg))
+                tvSafeTimerCountdown.setTextColor(ContextCompat.getColor(this, R.color.warning_text))
                 tvSafeTimerCountdown.text = "⚠️ Warning: $timeText left — Tap I'm safe!"
             } else {
-                layoutSafeTimerActive.setBackgroundColor(Color.parseColor("#EDE7F6"))
-                tvSafeTimerCountdown.setTextColor(Color.parseColor("#311B92"))
+                layoutSafeTimerActive.setBackgroundColor(ContextCompat.getColor(this, R.color.timer_bg))
+                tvSafeTimerCountdown.setTextColor(ContextCompat.getColor(this, R.color.timer_text))
                 tvSafeTimerCountdown.text = "Safe Timer: $timeText"
             }
         } else {

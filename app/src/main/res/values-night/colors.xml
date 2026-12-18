@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="app_background">#121316</color>
+    <color name="card_surface">#1E2026</color>
+    <color name="card_surface_variant">#272A32</color>
+    <color name="card_stroke">#343842</color>
+    <color name="text_primary">#F2F0F4</color>
+    <color name="text_secondary">#B8B3BC</color>
+
+    <color name="primary_accent">#FF8A80</color>
+    <color name="secondary_accent">#4DB6AC</color>
+    <color name="sos_red">#E53935</color>
+    <color name="siren_idle">#F57C00</color>
+    <color name="fake_call_bg">#455A64</color>
+    <color name="safe_timer_btn">#7E57C2</color>
+    <color name="camera_btn">#8E24AA</color>
+    <color name="video_btn">#1E88E5</color>
+    <color name="evidence_btn">#546E7A</color>
+    <color name="back_btn">#424650</color>
+
+    <color name="timer_bg">#262038</color>
+    <color name="timer_text">#D1C4E9</color>
+    <color name="warning_bg">#3B181C</color>
+    <color name="warning_text">#FF8A80</color>
+</resources>

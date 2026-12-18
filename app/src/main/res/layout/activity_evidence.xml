@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFF5F5"
+    android:background="@color/app_background"
     android:orientation="vertical"
     android:padding="20dp">
 
@@ -13,13 +14,14 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBack"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:backgroundTint="#555555"
+            android:backgroundTint="@color/back_btn"
             android:text="Back"
-            android:textColor="#FFFFFF" />
+            android:textColor="@color/white"
+            app:cornerRadius="12dp" />
 
         <TextView
             android:layout_width="0dp"
@@ -27,7 +29,7 @@
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:text="Saved Evidence"
-            android:textColor="#C62828"
+            android:textColor="@color/primary_accent"
             android:textSize="22sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -39,7 +41,7 @@
         android:gravity="center"
         android:padding="24dp"
         android:text="No saved photos or videos yet."
-        android:textColor="#666666"
+        android:textColor="@color/text_secondary"
         android:textSize="15sp"
         android:visibility="gone" />
 
@@ -48,6 +50,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:dividerHeight="8dp" />
+        android:divider="@android:color/transparent"
+        android:dividerHeight="10dp" />
 
 </LinearLayout>
