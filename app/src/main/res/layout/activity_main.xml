@@ -294,6 +294,17 @@
                         android:textSize="14sp"
                         app:cornerRadius="14dp" />
                 </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnProfile"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="10dp"
+                    android:backgroundTint="@color/back_btn"
+                    android:text="👤 My Profile &amp; Account"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    app:cornerRadius="14dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

@@ -108,6 +108,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!AuthStore.isLoggedIn(this)) {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            return
+        }
         setContentView(R.layout.activity_main)
 
         btnLocation = findViewById(R.id.btnLocation)
@@ -120,6 +125,10 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnContacts).setOnClickListener {
             startActivity(Intent(this, ContactsActivity::class.java))
+        }
+
+        findViewById<Button>(R.id.btnProfile).setOnClickListener {
+            startActivity(Intent(this, ProfileActivity::class.java))
         }
 
         findViewById<Button>(R.id.btnCamera).setOnClickListener {
